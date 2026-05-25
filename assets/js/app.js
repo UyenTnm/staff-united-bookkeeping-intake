@@ -1,10 +1,10 @@
-function updateBudget(val) {
-    const v = parseInt(val);
-    document.getElementById('budget-value').textContent = '$' + v.toLocaleString();
-    const pct = ((v - 500) / (5000 - 500)) * 100;
-    document.getElementById('budget-slider').style.background =
-        `linear-gradient(to right, #1A264A 0%, #1A264A ${pct}%, #d5dadf ${pct}%)`;
-}
+// function updateBudget(val) {
+//     const v = parseInt(val);
+//     document.getElementById('budget-value').textContent = '$' + v.toLocaleString();
+//     const pct = ((v - 500) / (5000 - 500)) * 100;
+//     document.getElementById('budget-slider').style.background =
+//         `linear-gradient(to right, #1A264A 0%, #1A264A ${pct}%, #d5dadf ${pct}%)`;
+// }
 
 /* checkbox visual state */
 document.querySelectorAll('.option-item input').forEach(inp => {
@@ -30,31 +30,113 @@ const observer = new IntersectionObserver(entries => {
 }, { threshold: 0.12 });
 document.querySelectorAll('.section').forEach(s => observer.observe(s));
 
-function updateProgress() {
-    const total = document.querySelectorAll('.section').length;
-    const visible = document.querySelectorAll('.section.visible').length;
-    document.getElementById('progress-label').textContent = `${visible} of ${total} sections`;
-    document.getElementById('progress-fill').style.width = ((visible / total) * 100) + '%';
+// function updateProgress() {
+//     const total = document.querySelectorAll('.section').length;
+//     const visible = document.querySelectorAll('.section.visible').length;
+//     document.getElementById('progress-label').textContent = `${visible} of ${total} sections`;
+//     document.getElementById('progress-fill').style.width = ((visible / total) * 100) + '%';
+// }
+
+
+function isSectionCompleted(section) {
+
+    const fields = section.querySelectorAll(
+        'input, textarea, select'
+    );
+
+    let hasValue = false;
+
+    fields.forEach(field => {
+
+        // checkbox / radio
+        if (
+            (field.type === 'checkbox' ||
+                field.type === 'radio') &&
+            field.checked
+        ) {
+            hasValue = true;
+        }
+
+        // normal fields
+        else if (
+            field.type !== 'checkbox' &&
+            field.type !== 'radio' &&
+            field.value.trim() !== ''
+        ) {
+            hasValue = true;
+        }
+    });
+
+    return hasValue;
 }
 
-/* drag-to-rank */
-let dragSrc = null;
-const list = document.getElementById('priority-list');
-list.querySelectorAll('.priority-item').forEach(item => {
-    item.addEventListener('dragstart', () => { dragSrc = item; item.classList.add('dragging'); });
-    item.addEventListener('dragend', () => { item.classList.remove('dragging'); updatePriorityNumbers(); });
-    item.addEventListener('dragover', e => { e.preventDefault(); if (item !== dragSrc) list.insertBefore(dragSrc, item); });
-});
-function updatePriorityNumbers() {
-    const items = list.querySelectorAll('.priority-item');
-    const order = [];
-    items.forEach((item, i) => {
-        item.querySelector('.priority-num').textContent = i + 1;
-        order.push(item.dataset.value);
+function updateProgress() {
+
+    const sections =
+        document.querySelectorAll('.section');
+
+    const total = sections.length;
+
+    let completed = 0;
+
+    sections.forEach(section => {
+
+        if (isSectionCompleted(section)) {
+            completed++;
+        }
     });
-    document.getElementById('priorities-input').value = order.join(',');
+
+    document.getElementById(
+        'progress-label'
+    ).textContent =
+        `${completed} of ${total} sections`;
+
+    document.getElementById(
+        'progress-fill'
+    ).style.width =
+        ((completed / total) * 100) + '%';
 }
-updatePriorityNumbers();
+
+/* update progress when typing */
+
+document
+    .querySelectorAll(
+        'input, textarea, select'
+    )
+    .forEach(field => {
+
+        field.addEventListener(
+            'input',
+            updateProgress
+        );
+
+        field.addEventListener(
+            'change',
+            updateProgress
+        );
+    });
+
+/* initial load */
+updateProgress();
+
+/* drag-to-rank */
+// let dragSrc = null;
+// const list = document.getElementById('priority-list');
+// list.querySelectorAll('.priority-item').forEach(item => {
+//     item.addEventListener('dragstart', () => { dragSrc = item; item.classList.add('dragging'); });
+//     item.addEventListener('dragend', () => { item.classList.remove('dragging'); updatePriorityNumbers(); });
+//     item.addEventListener('dragover', e => { e.preventDefault(); if (item !== dragSrc) list.insertBefore(dragSrc, item); });
+// });
+// function updatePriorityNumbers() {
+//     const items = list.querySelectorAll('.priority-item');
+//     const order = [];
+//     items.forEach((item, i) => {
+//         item.querySelector('.priority-num').textContent = i + 1;
+//         order.push(item.dataset.value);
+//     });
+//     document.getElementById('priorities-input').value = order.join(',');
+// }
+// updatePriorityNumbers();
 
 /* submit */
 async function handleSubmit() {
@@ -82,6 +164,13 @@ async function handleSubmit() {
         checkGroups[el.name].push(el.value);
     });
     Object.assign(payload, checkGroups);
+    /* Radio buttons */
+    form.querySelectorAll(
+        'input[type="radio"]:checked'
+    ).forEach(el => {
+
+        payload[el.name] = el.value;
+    });
 
     // Priority order
     const priorities = [];
@@ -99,7 +188,7 @@ async function handleSubmit() {
     btn.disabled = true;
 
     try {
-        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby0_h34cczm0N1RBv_UMFKxAfMpQ6pqmu7LW2XuSUnb20W3n74H5rE4J98BYJmvzMPITg/exec';
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw4ztrOxKiZkZVx43OHpB6z2qLcIdjPYtlJN8gL1qr0zHWXwacyMvzY0j10Z-tMdc6x/exec';
 
         const res = await fetch(APPS_SCRIPT_URL, {
             method: 'POST',
@@ -170,7 +259,7 @@ function validateForm() {
 }
 
 /* init budget display */
-updateBudget(1000);
+// updateBudget(1000);
 
 // Tự động focus vào input khi chọn Other
 const channelsOtherCheckbox = document.getElementById('channels-other-checkbox');
@@ -234,6 +323,84 @@ function setupOtherField(checkboxId, inputId) {
     updateState();
 }
 
+const servicesOtherCheckbox =
+    document.getElementById(
+        'services-other-checkbox'
+    );
+
+const servicesOtherInput =
+    document.getElementById(
+        'services-other-input'
+    );
+
+if (
+    servicesOtherCheckbox &&
+    servicesOtherInput
+) {
+
+    servicesOtherInput.disabled = true;
+    servicesOtherInput.style.opacity = '.45';
+
+    servicesOtherCheckbox.addEventListener(
+        'change',
+        function () {
+
+            servicesOtherInput.disabled =
+                !this.checked;
+
+            servicesOtherInput.style.opacity =
+                this.checked ? '1' : '.45';
+
+            if (this.checked) {
+                servicesOtherInput.focus();
+            } else {
+                servicesOtherInput.value = '';
+            }
+        }
+    );
+}
+
+
+
+const platformsOtherCheckbox =
+    document.getElementById(
+        'platforms-other-checkbox'
+    );
+
+const platformsOtherInput =
+    document.getElementById(
+        'platforms-other-input'
+    );
+
+if (
+    platformsOtherCheckbox &&
+    platformsOtherInput
+) {
+
+    platformsOtherInput.disabled = true;
+    platformsOtherInput.style.opacity = '.45';
+
+    platformsOtherCheckbox.addEventListener(
+        'change',
+        function () {
+
+            platformsOtherInput.disabled =
+                !this.checked;
+
+            platformsOtherInput.style.opacity =
+                this.checked ? '1' : '.45';
+
+            if (this.checked) {
+                platformsOtherInput.focus();
+            } else {
+                platformsOtherInput.value = '';
+            }
+        }
+    );
+}
+
+
+
 /* =========================================
    REGISTER ALL OTHER FIELDS
    ========================================= */
@@ -245,3 +412,25 @@ setupOtherField('brand-assets-other-checkbox', 'brand-assets-other-input');
 setupOtherField('current-flows-other-checkbox', 'current-flows-other-input');
 setupOtherField('ig-best-content-other-checkbox', 'ig-best-content-other-input');
 setupOtherField('b2b-concern-other-radio', 'b2b-concern-other-input');
+
+/* =========================================
+   DATE PICKER — OPEN ON INPUT CLICK
+========================================= */
+
+/* =========================================
+   DATE PICKER — OPEN ANYWHERE
+========================================= */
+
+/* =========================================
+   DATE PICKER — OPEN ANYWHERE
+========================================= */
+
+document
+    .querySelectorAll('input[type="date"]')
+    .forEach(input => {
+
+        input.addEventListener('click', () => {
+
+            input.showPicker?.();
+        });
+    });
